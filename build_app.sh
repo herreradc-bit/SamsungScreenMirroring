@@ -1,12 +1,24 @@
 #!/bin/zsh
-# Compila y empaqueta SamsungMirror.app (firmada ad-hoc) en esta carpeta.
+# Compila y empaqueta SamsungMirror.app en esta carpeta.
+#   ./build_app.sh            → para tu Mac (firma con un certificado local fijo)
+#   ./build_app.sh --release  → para distribuir: universal (Apple Silicon + Intel), firma ad-hoc
 set -e
 cd "$(dirname "$0")"
-swift build -c release
+VERSION="${VERSION:-1.0.0}"
+RELEASE=0
+[ "$1" = "--release" ] && RELEASE=1
+
 APP="SamsungMirror.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/release/SamsungMirror "$APP/Contents/MacOS/SamsungMirror"
+if [ $RELEASE = 1 ]; then
+  swift build -c release --arch arm64 --arch x86_64
+  BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/SamsungMirror
+else
+  swift build -c release
+  BIN=.build/release/SamsungMirror
+fi
+cp "$BIN" "$APP/Contents/MacOS/SamsungMirror"
 [ -f Assets/AppIcon.icns ] || swift Assets/make_icon.swift Assets
 cp Assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -20,7 +32,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>SamsungMirror</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -29,6 +41,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+if [ $RELEASE = 1 ]; then
+  codesign --force --sign - --identifier local.samsungmirror "$APP"
+  echo "Listo (release $VERSION): $(pwd)/$APP"
+  exit 0
+fi
+
 # Firma con un certificado local fijo (no ad-hoc): así macOS reconoce la app como la
 # misma entre compilaciones y no vuelve a pedir el permiso de Grabación de pantalla.
 IDENTITY="SamsungMirror Local Signing"
