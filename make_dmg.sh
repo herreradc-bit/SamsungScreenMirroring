@@ -13,7 +13,7 @@ VERSION=$VERSION ./build_app.sh --release
 
 # Contenido del DMG
 mkdir -p "$WORK/stage/.background"
-cp -R SamsungMirror.app "$WORK/stage/"
+cp -R dist/release/SamsungMirror.app "$WORK/stage/"
 ln -s /Applications "$WORK/stage/Applications"
 swift Assets/make_dmg_background.swift "$WORK/bg" >/dev/null
 cp "$WORK/bg/dmg-background.tiff" "$WORK/stage/.background/background.tiff"

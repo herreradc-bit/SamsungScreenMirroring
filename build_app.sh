@@ -1,14 +1,22 @@
 #!/bin/zsh
 # Compila y empaqueta SamsungMirror.app en esta carpeta.
 #   ./build_app.sh            → para tu Mac (firma con un certificado local fijo)
-#   ./build_app.sh --release  → para distribuir: universal (Apple Silicon + Intel), firma ad-hoc
+#   ./build_app.sh --install  → igual, y además la copia a /Applications
+#   ./build_app.sh --release  → para distribuir: universal, firma ad-hoc, en dist/release/
+#                              (no toca tu copia local, para no romper el permiso de pantalla)
 set -e
 cd "$(dirname "$0")"
 VERSION="${VERSION:-1.0.0}"
 RELEASE=0
+INSTALL=0
 [ "$1" = "--release" ] && RELEASE=1
+[ "$1" = "--install" ] && INSTALL=1
 
 APP="SamsungMirror.app"
+if [ $RELEASE = 1 ]; then
+  mkdir -p dist/release
+  APP="dist/release/SamsungMirror.app"
+fi
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 if [ $RELEASE = 1 ]; then
@@ -75,3 +83,9 @@ CNF
 fi
 codesign --force --sign "$IDENTITY" --identifier local.samsungmirror "$APP"
 echo "Listo: $(pwd)/$APP"
+if [ $INSTALL = 1 ]; then
+  pkill -x SamsungMirror 2>/dev/null || true
+  rm -rf /Applications/SamsungMirror.app
+  ditto "$APP" /Applications/SamsungMirror.app
+  echo "Instalada en /Applications/SamsungMirror.app"
+fi

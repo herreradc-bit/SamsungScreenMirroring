@@ -22,13 +22,15 @@ Cómo funciona: ScreenCaptureKit → H.264 + AAC por hardware (VideoToolbox) →
 ## Compilar desde el código
 
 ```sh
-./build_app.sh            # crea SamsungMirror.app para tu Mac
-open SamsungMirror.app
+./build_app.sh --install  # crea SamsungMirror.app para tu Mac y la copia a Aplicaciones
+open /Applications/SamsungMirror.app
 VERSION=1.0.0 ./make_dmg.sh   # versión para distribuir: universal, en dist/*.dmg
 ```
 
 `build_app.sh` firma con un certificado local que crea en tu llavero la primera vez, para que
-macOS no vuelva a pedir el permiso de pantalla en cada compilación. En Xcode abre `Package.swift`;
+macOS no vuelva a pedir el permiso de pantalla en cada compilación. No tengas instaladas a la vez
+la versión del DMG y una compilada por ti: comparten identificador pero no firma, y macOS solo
+le respeta el permiso de pantalla a una. En Xcode abre `Package.swift`;
 las previews de SwiftUI están en `Sources/MirrorKit/GUI/Previews.swift` (esquema **MirrorKit**).
 
 ## Uso
